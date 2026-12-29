@@ -1,6 +1,6 @@
 {
   "name": "niksbrowse-animego",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "NiksBrowse private site modification: lightweight ad/tracker filter",
   "packageType": "mods",
   "appName": "NiksBrowse · AnimeGo",
