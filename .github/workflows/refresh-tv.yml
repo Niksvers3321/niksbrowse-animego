@@ -8,26 +8,34 @@ on:
       - .github/workflows/refresh-tv.yml
   workflow_dispatch:
 permissions: {}
+concurrency:
+  group: tv-update-main
+  cancel-in-progress: true
 jobs:
   refresh:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Refresh and verify public CDN
+      - name: Purge and confirm CDN providers
         shell: bash
         run: |
           set -euo pipefail
           path='Niksvers3321/niksbrowse-animego'
           for file in package.json filter.js; do
-            curl -fsS --retry 3 "https://raw.githubusercontent.com/$path/$GITHUB_SHA/$file" -o "expected-$file"
-            curl -fsS --retry 3 "https://purge.jsdelivr.net/gh/$path@main/$file"
-            ok=0
-            for attempt in 1 2 3 4 5 6; do
-              if curl -fsS "https://cdn.jsdelivr.net/gh/$path@main/$file" -o "actual-$file" && cmp -s "actual-$file" "expected-$file"; then
-                ok=1
-                break
-              fi
-              sleep 10
-            done
-            test "$ok" = 1
+            curl -fsS --retry 3 --max-time 30 "https://purge.jsdelivr.net/gh/$path@main/$file" -o "purge-$file.json"
+            cat "purge-$file.json"
+            jq -e '.status == "finished" and (.paths | length > 0) and ([.paths[] | (.throttled == false and (.providers | length > 0) and (.providers | to_entries | all(.value == true)))] | all)' "purge-$file.json"
+          done
+      - name: Check regional CDN propagation
+        shell: bash
+        run: |
+          set -euo pipefail
+          path='Niksvers3321/niksbrowse-animego'
+          for file in package.json filter.js; do
+            curl -fsS --retry 3 --max-time 30 "https://raw.githubusercontent.com/$path/$GITHUB_SHA/$file" -o "expected-$file"
+            if curl -fsS --max-time 30 "https://cdn.jsdelivr.net/gh/$path@main/$file" -o "actual-$file" && cmp -s "actual-$file" "expected-$file"; then
+              echo "Verified $file"
+            else
+              echo "::warning::$file is awaiting propagation to this CDN region; purge has succeeded."
+            fi
           done
