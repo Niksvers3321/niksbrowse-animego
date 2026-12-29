@@ -1,0 +1,14 @@
+{
+  "name": "niksbrowse-animego",
+  "version": "0.1.0",
+  "description": "NiksBrowse private site modification: lightweight ad/tracker filter",
+  "packageType": "mods",
+  "appName": "NiksBrowse · AnimeGo",
+  "websiteURL": "https://animego.me/",
+  "main": "filter.js",
+  "evaluateScriptOnDocumentStart": true,
+  "keys": [
+    "ColorF0Red",
+    "ColorF1Green"
+  ]
+}
