@@ -1,0 +1,33 @@
+name: Refresh TV update channel
+on:
+  push:
+    branches: [main]
+    paths:
+      - filter.js
+      - package.json
+      - .github/workflows/refresh-tv.yml
+  workflow_dispatch:
+permissions: {}
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Refresh and verify public CDN
+        shell: bash
+        run: |
+          set -euo pipefail
+          path='Niksvers3321/niksbrowse-animego'
+          for file in package.json filter.js; do
+            curl -fsS --retry 3 "https://raw.githubusercontent.com/$path/$GITHUB_SHA/$file" -o "expected-$file"
+            curl -fsS --retry 3 "https://purge.jsdelivr.net/gh/$path@main/$file"
+            ok=0
+            for attempt in 1 2 3 4 5 6; do
+              if curl -fsS "https://cdn.jsdelivr.net/gh/$path@main/$file" -o "actual-$file" && cmp -s "actual-$file" "expected-$file"; then
+                ok=1
+                break
+              fi
+              sleep 10
+            done
+            test "$ok" = 1
+          done
